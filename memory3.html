@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memory Word Sequence Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f0f0;
+    padding: 20px;
+    text-align: center;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  #sequenceDisplay {
+    font-size: 2em;
+    margin: 20px 0;
+    min-height: 50px;
+  }
+  #userInput {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 20px 0;
+  }
+  .word-box {
+    background: #fff;
+    padding: 10px 20px;
+    margin: 5px;
+    border-radius: 8px;
+    border: 2px solid #333;
+    font-size: 1.2em;
+    cursor: pointer;
+    user-select: none;
+  }
+  #status {
+    margin-top: 20px;
+    font-size: 1.2em;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 1em;
+    margin-top: 15px;
+    cursor: pointer;
+    border: none;
+    border-radius: 5px;
+    background-color: #4CAF50;
+    color: white;
+  }
+  button:disabled {
+    background-color: #888;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+
+<h1>Memory Word Sequence Game</h1>
+<div>
+  <label for="wordCount">Number of words in sequence: </label>
+  <input type="number" id="wordCount" min="1" max="20" value="5" />
+  <button id="startBtn">Start Game</button>
+</div>
+
+<div id="sequenceDisplay"></div>
+
+<div id="userInput"></div>
+
+<div id="status"></div>
+
+<script>
+  // Customize your list of words here
+  const words = [
+    "Apple", "Banana", "Cherry", "Date", "Elderberry",
+    "Fig", "Grape", "Honeydew", "Ivy", "Jackfruit",
+    "Kiwi", "Lemon", "Mango", "Nectarine", "Orange",
+    "Papaya", "Quince", "Raspberry", "Strawberry", "Tomato"
+  ];
+
+  const startBtn = document.getElementById('startBtn');
+  const sequenceDisplay = document.getElementById('sequenceDisplay');
+  const userInputDiv = document.getElementById('userInput');
+  const statusDiv = document.getElementById('status');
+  const wordCountInput = document.getElementById('wordCount');
+
+  let sequence = [];
+  let userSequence = [];
+  let level = 0;
+
+  // Function to shuffle array (Fisher-Yates)
+  function shuffleArray(array) {
+    let arr = array.slice();
+    for (let i = arr.length -1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // Function to generate sequence
+  function generateSequence(count) {
+    const shuffledWords = shuffleArray(words);
+    return shuffledWords.slice(0, count);
+  }
+
+  // Function to display sequence with delay
+  async function showSequence(seq) {
+    sequenceDisplay.textContent = "";
+    for (let word of seq) {
+      sequenceDisplay.textContent = word;
+      await new Promise(res => setTimeout(res, 800));
+      sequenceDisplay.textContent = "";
+      await new Promise(res => setTimeout(res, 300));
+    }
+  }
+
+  // Function to create word buttons for user input
+  function createWordButtons(words) {
+    userInputDiv.innerHTML = "";
+    words.forEach((word, index) => {
+      const btn = document.createElement('button');
+      btn.textContent = word;
+      btn.className = 'word-box';
+      btn.addEventListener('click', () => {
+        handleUserInput(word);
+      });
+      userInputDiv.appendChild(btn);
+    });
+  }
+
+  // Handle user clicking a word
+  function handleUserInput(word) {
+    userSequence.push(word);
+    // Optional: highlight selected button
+    // Check if current input matches
+    const currentIndex = userSequence.length -1;
+    if (userSequence[currentIndex] !== sequence[currentIndex]) {
+      // Wrong input
+      statusDiv.textContent = `Wrong! You lost. Correct sequence was: ${sequence.join(', ')}`;
+      disableUserInput();
+      startBtn.disabled = false;
+      startBtn.textContent = "Try Again";
+      return;
+    }
+    if (userSequence.length === sequence.length) {
+      // Correct sequence
+      statusDiv.textContent = "Correct! Get ready for next level.";
+      disableUserInput();
+      setTimeout(() => {
+        nextLevel();
+      }, 1000);
+    }
+  }
+
+  function disableUserInput() {
+    Array.from(userInputDiv.children).forEach(btn => btn.disabled = true);
+  }
+
+  function enableUserInput() {
+    Array.from(userInputDiv.children).forEach(btn => btn.disabled = false);
+  }
+
+  // Start game
+  startBtn.addEventListener('click', async () => {
+    const count = parseInt(wordCountInput.value);
+    if (isNaN(count) || count < 1 || count > words.length) {
+      alert(`Please enter a number between 1 and ${words.length}`);
+      return;
+    }
+    startBtn.disabled = true;
+    statusDiv.textContent = "";
+    userSequence = [];
+    sequence = generateSequence(count);
+    await showSequence(sequence);
+    statusDiv.textContent = "Now, repeat the sequence.";
+    createWordButtons(words);
+    enableUserInput();
+  });
+
+  // Next level (increase sequence length)
+  async function nextLevel() {
+    userSequence = [];
+    const count = sequence.length + 1; // Increase sequence length
+    // Ensure count does not exceed total words
+    const maxCount = Math.min(count, words.length);
+    sequence = generateSequence(maxCount);
+    await showSequence(sequence);
+    statusDiv.textContent = "Repeat the sequence.";
+    createWordButtons(words);
+    enableUserInput();
+  }
+
+  // Optional: allow pressing Enter to start game
+  document.getElementById('wordCount').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      startBtn.click();
+    }
+  });
+</script>
+
+</body>
+</html>
+

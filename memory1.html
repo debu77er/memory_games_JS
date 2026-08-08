@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Memory Word Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    max-width: 700px;
+    margin: auto;
+    background-color: #f0f8ff;
+  }
+  h1 {
+    text-align: center;
+  }
+  #wordsDisplay {
+    font-size: 1.5em;
+    margin: 20px 0;
+    text-align: center;
+  }
+  #startBtn, #restartBtn {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 20px;
+    font-size: 1em;
+  }
+  #inputArea {
+    display: none;
+    margin-top: 20px;
+  }
+  #userInput {
+    width: 100%;
+    height: 150px;
+    font-size: 1em;
+  }
+  #result {
+    margin-top: 20px;
+    font-size: 1.2em;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h1>Memory Word Game</h1>
+
+<div id="instructions">
+  <p>Memorize the words displayed below within 5 seconds, then click "Start" to begin recalling them. Type as many as you remember as quickly as possible.</p>
+</div>
+
+<div id="wordsDisplay"></div>
+
+<button id="startBtn">Start</button>
+<button id="restartBtn" style="display:none;">Restart</button>
+
+<div id="inputArea">
+  <h3>Type the words you remember, separated by spaces or new lines:</h3>
+  <textarea id="userInput" placeholder="Type your words here..."></textarea><br/>
+  <button id="submitBtn">Submit</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+  // List of words to use in the game
+  const wordList = [
+    "apple", "banana", "cat", "dog", "elephant", "flower", "guitar", "house",
+    "ice", "jungle", "kite", "lion", "monkey", "notebook", "orange", "pencil",
+    "queen", "rabbit", "sun", "tree", "umbrella", "village", "water", "xylophone",
+    "yellow", "zebra", "computer", "music", "river", "mountain", "cloud", "star"
+  ];
+
+  const numberOfWords = 10; // Number of words to memorize
+  let selectedWords = [];
+  let gamePhase = "idle"; // can be 'idle', 'memorize', 'recall'
+  let memorizeTimeout;
+  
+  const wordsDisplay = document.getElementById('wordsDisplay');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const inputArea = document.getElementById('inputArea');
+  const userInput = document.getElementById('userInput');
+  const submitBtn = document.getElementById('submitBtn');
+  const resultDiv = document.getElementById('result');
+
+  // Function to get random unique words from the list
+  function getRandomWords() {
+    const shuffled = wordList.sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, numberOfWords);
+  }
+
+  // Function to display words for memorization
+  function showWords(words) {
+    wordsDisplay.textContent = words.join(' ');
+  }
+
+  // Function to start the game
+  function startGame() {
+    resultDiv.innerHTML = '';
+    userInput.value = '';
+    inputArea.style.display = 'none';
+    restartBtn.style.display = 'none';
+    startBtn.style.display = 'none';
+
+    selectedWords = getRandomWords();
+    gamePhase = 'memorize';
+
+    // Show words for 5 seconds
+    showWords(selectedWords);
+    setTimeout(() => {
+      // Hide the words
+      wordsDisplay.textContent = '';
+      gamePhase = 'recall';
+      // Show input area
+      inputArea.style.display = 'block';
+      userInput.focus();
+    }, 5000);
+  }
+
+  // Function to handle submission
+  function submitRecall() {
+    if (gamePhase !== 'recall') return;
+
+    const userText = userInput.value.trim().toLowerCase();
+    const userWords = userText.split(/\s+/).filter(w => w.length > 0);
+
+    // Count how many of the selected words the user recalled
+    const selectedSet = new Set(selectedWords.map(w => w.toLowerCase()));
+    let correctCount = 0;
+    let recalledWords = [];
+
+    userWords.forEach(w => {
+      if (selectedSet.has(w) && !recalledWords.includes(w)) {
+        correctCount++;
+        recalledWords.push(w);
+      }
+    });
+
+    // Display results
+    resultDiv.innerHTML = `
+      <p>You recalled <strong>${correctCount}</strong> out of <strong>${selectedWords.length}</strong> words.</p>
+      <p><strong>Words you remembered:</strong> ${recalledWords.join(', ') || 'None'}</p>
+      <p><strong>Original words:</strong> ${selectedWords.join(', ')}</p>
+    `;
+
+    // Show restart button
+    inputArea.style.display = 'none';
+    restartBtn.style.display = 'block';
+  }
+
+  // Event listeners
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', () => {
+    resultDiv.innerHTML = '';
+    startBtn.style.display = 'block';
+    restartBtn.style.display = 'none';
+  });
+  submitBtn.addEventListener('click', submitRecall);
+  userInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.ctrlKey) {
+      submitRecall();
+    }
+  });
+</script>
+
+</body>
+</html>
+
